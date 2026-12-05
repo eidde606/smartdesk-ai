@@ -1,0 +1,48 @@
+name: SmartDesk AI CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  backend-tests:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: smartdesk_user
+          POSTGRES_PASSWORD: ci_test_password
+          POSTGRES_DB: smartdesk_test_db
+        ports:
+          - 5434:5432
+        options: >-
+          --health-cmd "pg_isready -U smartdesk_user -d smartdesk_test_db"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DATABASE_URL: postgresql+psycopg://smartdesk_user:ci_test_password@127.0.0.1:5434/smartdesk_test_db
+      TEST_DATABASE_URL: postgresql+psycopg://smartdesk_user:ci_test_password@127.0.0.1:5434/smartdesk_test_db
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Run automated tests
+        run: python -m pytest -v
