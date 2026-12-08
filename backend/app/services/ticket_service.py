@@ -15,3 +15,9 @@ class TicketService:
             status="OPEN"
         )
         return self.repository.create(response_data)
+
+    def get_all_tickets(self) -> list[TicketResponse]:
+        return self.repository.get_all_tickets()
+
+    def get_ticket_by_id(self, ticket_id: int) -> TicketResponse | None:
+        return self.repository.get_ticket(ticket_id)

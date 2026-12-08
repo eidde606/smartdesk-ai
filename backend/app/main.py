@@ -1,6 +1,5 @@
 from fastapi import FastAPI, status
 
-from schemas.ticket_schema import TicketCreate
 from .api.ticket_routes import router as ticket_router
 app = FastAPI()
 

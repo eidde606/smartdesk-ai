@@ -22,3 +22,77 @@ def test_create_ticket(db_session):
     saved_ticket = db_session.get(Ticket, result.id)
 
     assert saved_ticket is not None
+
+
+def test_get_ticket(db_session):
+    # Arrange
+    repository = TicketRepository(db_session)
+
+    ticket = TicketData(
+        customer_id=1,
+        description="Printer not working",
+        status="OPEN"
+    )
+
+    created = repository.create(ticket)
+
+    # Act
+    result = repository.get_ticket(created.id)
+
+    # Assert
+    assert result is not None
+    assert result.id == created.id
+    assert result.customer_id == ticket.customer_id
+    assert result.description == ticket.description
+    assert result.status == ticket.status
+
+
+def test_get_all_tickets(db_session):
+    # Arrange
+    repository = TicketRepository(db_session)
+
+    ticket1 = TicketData(
+        customer_id=1,
+        description="Printer not working",
+        status="OPEN"
+    )
+    ticket2 = TicketData(
+        customer_id=2,
+        description="Payment will not process",
+        status="OPEN"
+    )
+
+    created1 = repository.create(ticket1)
+    created2 = repository.create(ticket2)
+
+    # Act
+    result = repository.get_all_tickets()
+
+    # Assert
+    assert len(result) == 2
+
+    ticket_ids = []
+    for ticket in result:
+        ticket_ids.append(ticket.id)
+
+    assert created1.id in ticket_ids
+    assert created2.id in ticket_ids
+
+
+def test_get_all_tickets_empty(db_session):
+    # Arrange
+    repository = TicketRepository(db_session)
+
+    result = repository.get_all_tickets()
+
+    assert result == []
+
+
+def test_get_ticket_not_found(db_session):
+    # Arrange
+    repository = TicketRepository(db_session)
+
+    # Act
+    result = repository.get_ticket(9999)
+
+    assert result is None
