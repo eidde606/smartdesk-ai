@@ -115,3 +115,70 @@ def test_get_ticket_not_found(client):
     # Assert
     assert result.status_code == 404
     assert result.json()["detail"] == "Ticket not found"
+
+
+def test_update_ticket_status(client):
+    created = client.post(
+        "/api/tickets",
+        json={
+            "customer_id": 10,
+            "description": "Computer not working"
+        }
+    )
+
+    assert created.status_code == 201
+    ticket_id = created.json()["id"]
+
+    response = client.patch(
+        f"/api/tickets/{ticket_id}/status",
+        json={"status": "IN_PROGRESS"}
+    )
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "IN_PROGRESS"
+
+    saved = client.get(f"/api/tickets/{ticket_id}")
+
+    assert saved.status_code == 200
+    assert saved.json()["status"] == "IN_PROGRESS"
+
+
+def test_invalid_status_transition(client):
+    created = client.post(
+        "/api/tickets",
+        json={
+            "customer_id": 10,
+            "description": "Computer not working"
+        }
+    )
+
+    assert created.status_code == 201
+    ticket_id = created.json()["id"]
+
+    response = client.patch(
+        f"/api/tickets/{ticket_id}/status",
+        json={"status": "CLOSED"}
+    )
+
+    assert response.status_code == 409
+    assert response.json()["detail"] == (
+        "Cannot transition from OPEN to CLOSED"
+    )
+
+
+def test_update_ticket_not_found(client):
+    response = client.patch(
+        "/api/tickets/999999/status",
+        json={"status": "IN_PROGRESS"}
+    )
+
+    assert response.status_code == 404
+
+
+def test_invalid_status_value(client):
+    response = client.patch(
+        "/api/tickets/1/status",
+        json={"status": "INVALID"}
+    )
+
+    assert response.status_code == 422

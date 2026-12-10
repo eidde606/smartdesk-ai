@@ -1,6 +1,11 @@
 from backend.app.schemas.ticket_schema import TicketCreate, TicketData, TicketResponse
 from backend.app.services.ticket_service import TicketService
 
+import pytest
+
+from backend.app.schemas.ticket_schema import TicketStatus
+from backend.app.exceptions.ticket_exceptions import InvalidStatusTransitionError
+
 
 def test_create_ticket_assigns_open_status():
     # Arrange
@@ -56,6 +61,15 @@ class FakeTicketRepository:
         for ticket in self.tickets:
             if ticket.id == ticket_id:
                 return ticket
+        return None
+
+    def update_ticket_status(self, ticket_id: int, status: TicketStatus) -> TicketResponse | None:
+
+        for ticket in self.tickets:
+            if ticket.id == ticket_id:
+                ticket.status = status.value
+                return ticket
+
         return None
 
 
@@ -147,3 +161,81 @@ def test_create_ticket_calls_repository():
     assert repository.saved_ticket.customer_id == 10
     assert repository.saved_ticket.description == ticket.description
     assert repository.saved_ticket.status == "OPEN"
+
+
+def test_valid_ticket_status_transitions():
+    repository = FakeTicketRepository()
+    service = TicketService(repository)
+
+    ticket = service.create_ticket(
+        TicketCreate(
+            customer_id=10,
+            description="Computer not working"
+        )
+    )
+
+    for status in [
+        TicketStatus.IN_PROGRESS,
+        TicketStatus.RESOLVED,
+        TicketStatus.CLOSED
+    ]:
+        result = service.update_ticket_status(
+            ticket.id, status
+        )
+
+        assert result is not None
+        assert result.status == status.value
+
+
+def test_invalid_ticket_status_transition():
+    repository = FakeTicketRepository()
+    service = TicketService(repository)
+
+    ticket = service.create_ticket(
+        TicketCreate(
+            customer_id=10,
+            description="Computer not working"
+        )
+    )
+
+    with pytest.raises(InvalidStatusTransitionError):
+        service.update_ticket_status(
+            ticket.id, TicketStatus.CLOSED
+        )
+
+    assert repository.get_ticket(ticket.id).status == "OPEN"
+
+
+def test_update_nonexistent_ticket():
+    repository = FakeTicketRepository()
+    service = TicketService(repository)
+
+    result = service.update_ticket_status(
+        999999, TicketStatus.IN_PROGRESS
+    )
+
+    assert result is None
+
+
+def test_closed_ticket_cannot_reopen():
+    repository = FakeTicketRepository()
+    service = TicketService(repository)
+
+    ticket = service.create_ticket(
+        TicketCreate(
+            customer_id=10,
+            description="Computer not working"
+        )
+    )
+
+    for status in [
+        TicketStatus.IN_PROGRESS,
+        TicketStatus.RESOLVED,
+        TicketStatus.CLOSED
+    ]:
+        service.update_ticket_status(ticket.id, status)
+
+    with pytest.raises(InvalidStatusTransitionError):
+        service.update_ticket_status(
+            ticket.id, TicketStatus.OPEN
+        )

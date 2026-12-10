@@ -1,6 +1,7 @@
 from backend.app.schemas.ticket_schema import TicketData
 from backend.app.repositories.ticket_repository import TicketRepository
 from backend.app.models.ticket import Ticket
+from backend.app.services.ticket_service import TicketStatus
 
 
 def test_create_ticket(db_session):
@@ -94,5 +95,41 @@ def test_get_ticket_not_found(db_session):
 
     # Act
     result = repository.get_ticket(9999)
+
+    assert result is None
+
+
+def test_update_ticket_status(db_session):
+    repository = TicketRepository(db_session)
+
+    ticket = repository.create(
+        TicketData(
+            customer_id=10,
+            description="Computer not working",
+            status="OPEN"
+        )
+    )
+
+    result = repository.update_ticket_status(
+        ticket.id, TicketStatus.IN_PROGRESS
+    )
+
+    assert result is not None
+    assert result.status == "IN_PROGRESS"
+
+    db_session.expire_all()
+
+    saved_ticket = repository.get_ticket(ticket.id)
+
+    assert saved_ticket is not None
+    assert saved_ticket.status == "IN_PROGRESS"
+
+
+def test_update_ticket_status_not_found(db_session):
+    repository = TicketRepository(db_session)
+
+    result = repository.update_ticket_status(
+        999999, TicketStatus.IN_PROGRESS
+    )
 
     assert result is None
