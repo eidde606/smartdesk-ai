@@ -133,3 +133,81 @@ def test_update_ticket_status_not_found(db_session):
     )
 
     assert result is None
+
+
+
+def test_get_all_tickets_with_filters(db_session):
+    # Arrange
+    repository = TicketRepository(db_session)
+
+    first = repository.create(
+        TicketData(
+            customer_id=1,
+            description="First",
+            status="OPEN"
+        )
+    )
+
+    repository.create(
+        TicketData(
+            customer_id=1,
+            description="Second",
+            status="CLOSED"
+        )
+    )
+
+    repository.create(
+        TicketData(
+            customer_id=2,
+            description="Third",
+            status="OPEN"
+        )
+    )
+
+    # Act
+    result = repository.get_all_tickets(
+        status=TicketStatus.OPEN,
+        customer_id=1
+    )
+
+    # Assert
+    assert len(result) == 1
+    assert result[0].id == first.id
+
+
+def test_get_all_tickets_pagination(db_session):
+    # Arrange
+    repository = TicketRepository(db_session)
+
+    created = []
+
+    for i in range(5):
+        ticket = repository.create(
+            TicketData(
+                customer_id=1,
+                description=f"Ticket {i}",
+                status="OPEN"
+            )
+        )
+        created.append(ticket)
+
+    # Act
+    first_page = repository.get_all_tickets(
+        limit=2, offset=0
+    )
+
+    second_page = repository.get_all_tickets(
+        limit=2, offset=2
+    )
+
+    # Assert
+    assert len(first_page) == 2
+    assert len(second_page) == 2
+
+    assert [t.id for t in first_page] == [
+        t.id for t in created[:2]
+    ]
+
+    assert [t.id for t in second_page] == [
+        t.id for t in created[2:4]
+    ]

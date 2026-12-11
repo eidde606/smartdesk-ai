@@ -6,7 +6,6 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy import select
 
 
-
 class TicketRepository:
 
     def __init__(self, db: Session):
@@ -34,9 +33,26 @@ class TicketRepository:
             status=new_ticket.status
         )
 
-    def get_all_tickets(self) -> list[TicketResponse]:
+    def get_all_tickets(
+            self,
+            status: TicketStatus | None = None,
+            customer_id: int | None = None,
+            limit: int = 20,
+            offset: int = 0
+    ) -> list[TicketResponse]:
 
         statement = select(Ticket)
+        # TODO: Filter by status
+        if status is not None:
+            statement = statement.where(Ticket.status == status.value)
+        # TODO: Filter by customer_id
+        if customer_id is not None:
+            statement = statement.where(Ticket.customer_id == customer_id)
+        # TODO: Order by ticket_id
+        statement = statement.order_by(Ticket.ticket_id)
+        # Todo: Apply limit and offset
+        statement = statement.limit(limit).offset(offset)
+
         tickets = self.db.scalars(statement).all()
 
         responses = []

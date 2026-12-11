@@ -1,8 +1,8 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 
 from ..schemas.ticket_schema import TicketCreate, TicketResponse
 
-from ..services.ticket_service import TicketService, TicketStatusUpdate
+from ..services.ticket_service import TicketService, TicketStatusUpdate, TicketStatus
 
 from backend.app.api.dependencies import get_ticket_service
 
@@ -17,8 +17,16 @@ def create_ticket(ticket: TicketCreate, service: TicketService = Depends(get_tic
 
 
 @router.get("/tickets", response_model=list[TicketResponse])
-def get_tickets(service: TicketService = Depends(get_ticket_service)):
-    return service.get_all_tickets()
+def get_tickets(status: TicketStatus | None = None,
+                customer_id: int | None = Query(default=None, ge=1),
+                limit: int = Query(default=20, ge=1, le=100),
+                offset: int = Query(default=0, ge=0), service: TicketService = Depends(get_ticket_service)):
+    return service.get_all_tickets(
+        status=status,
+        customer_id=customer_id,
+        limit=limit,
+        offset=offset
+    )
 
 
 @router.get("/tickets/{ticket_id}", response_model=TicketResponse)

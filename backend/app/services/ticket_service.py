@@ -24,8 +24,16 @@ class TicketService:
         )
         return self.repository.create(response_data)
 
-    def get_all_tickets(self) -> list[TicketResponse]:
-        return self.repository.get_all_tickets()
+    def get_all_tickets(self, status: TicketStatus | None = None,
+                        customer_id: int | None = None,
+                        limit: int = 20,
+                        offset: int = 0) -> list[TicketResponse]:
+        return self.repository.get_all_tickets(
+            customer_id=customer_id,
+            status=status,
+            limit=limit,
+            offset=offset
+        )
 
     def get_ticket_by_id(self, ticket_id: int) -> TicketResponse | None:
         return self.repository.get_ticket(ticket_id)
