@@ -1,3 +1,5 @@
+import pytest
+
 from backend.app.models.ticket import Ticket
 
 
@@ -179,6 +181,54 @@ def test_invalid_status_value(client):
     response = client.patch(
         "/api/tickets/1/status",
         json={"status": "INVALID"}
+    )
+
+    assert response.status_code == 422
+
+
+def test_get_tickets_with_filters(client):
+    # Arrange
+    first = client.post(
+        "/api/tickets",
+        json={"customer_id": 1, "description": "First"}
+    ).json()
+
+    client.post(
+        "/api/tickets",
+        json={"customer_id": 2, "description": "Second"}
+    )
+
+    # Act
+    response = client.get(
+        "/api/tickets",
+        params={
+            "status": "OPEN",
+            "customer_id": 1,
+            "limit": 10,
+            "offset": 0
+        }
+    )
+
+    # Assert
+    assert response.status_code == 200
+    assert len(response.json()) == 1
+    assert response.json()[0]["id"] == first["id"]
+
+
+@pytest.mark.parametrize(
+    "params",
+    [
+        {"limit": 0},
+        {"limit": 101},
+        {"offset": -1},
+        {"customer_id": 0},
+        {"status": "INVALID"}
+    ]
+)
+def test_get_tickets_invalid_parameters(client, params):
+    response = client.get(
+        "/api/tickets",
+        params=params
     )
 
     assert response.status_code == 422

@@ -54,8 +54,31 @@ class FakeTicketRepository:
         self.tickets.append(response)
         return response
 
-    def get_all_tickets(self) -> list[TicketResponse]:
-        return self.tickets
+    def get_all_tickets(
+            self,
+            status: TicketStatus | None = None,
+            customer_id: int | None = None,
+            limit: int = 20,
+            offset: int = 0
+    ) -> list[TicketResponse]:
+
+        tickets = self.tickets.copy()
+
+        if status is not None:
+            tickets = [
+                ticket for ticket in tickets
+                if ticket.status == status.value
+            ]
+
+        if customer_id is not None:
+            tickets = [
+                ticket for ticket in tickets
+                if ticket.customer_id == customer_id
+            ]
+
+        tickets.sort(key=lambda ticket: ticket.id)
+
+        return tickets[offset:offset + limit]
 
     def get_ticket(self, ticket_id: int) -> TicketResponse | None:
         for ticket in self.tickets:
@@ -239,3 +262,33 @@ def test_closed_ticket_cannot_reopen():
         service.update_ticket_status(
             ticket.id, TicketStatus.OPEN
         )
+
+
+def test_get_all_tickets_with_filters():
+    # Arrange
+    repository = FakeTicketRepository()
+    service = TicketService(repository)
+
+    service.create_ticket(
+        TicketCreate(customer_id=1, description="First")
+    )
+    service.create_ticket(
+        TicketCreate(customer_id=2, description="Second")
+    )
+    service.create_ticket(
+        TicketCreate(customer_id=1, description="Third")
+    )
+
+    # Act
+    result = service.get_all_tickets(
+        status=TicketStatus.OPEN,
+        customer_id=1,
+        limit=1,
+        offset=1
+    )
+
+    # Assert
+    assert len(result) == 1
+    assert result[0].description == "Third"
+    assert result[0].customer_id == 1
+    assert result[0].status == "OPEN"

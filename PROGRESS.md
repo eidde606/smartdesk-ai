@@ -94,3 +94,30 @@ Completed: December 10, 2026
 ### Next exercise
 
 - Ticket filtering and pagination
+
+
+## Exercise 22 — Ticket Filtering and Pagination
+
+Completed: December 10, 2026
+
+### Implemented
+- Ticket filtering by status and customer ID.
+- Combined query filters.
+- Offset-based pagination.
+- Default page size of 20 and maximum of 100.
+- Deterministic ordering by ticket ID.
+- FastAPI query parameter validation.
+- Parameterized pytest validation tests.
+
+### Test results
+- Service unit tests: 11 passed.
+- Repository integration tests: 9 passed.
+- API tests: 16 passed.
+- Total: 36 passed in 1.82 seconds.
+
+### Technical debt
+- Pagination metadata and total record counts.
+- Cursor-based pagination for larger datasets.
+
+### Next exercise
+- AI-powered ticket classification using structured LLM outputs.
