@@ -4,6 +4,11 @@ from ..repositories.ticket_repository import TicketRepository, TicketStatus
 
 from backend.app.exceptions.ticket_exceptions import InvalidStatusTransitionError
 
+from collections.abc import Callable
+from ..schemas.ai_schema import TicketClassification
+
+from openai import OpenAIError
+
 
 class TicketService:
     ALLOWED_TRANSITIONS = {
@@ -13,14 +18,26 @@ class TicketService:
         TicketStatus.CLOSED: set(),
     }
 
-    def __init__(self, repository: TicketRepository):
+    def __init__(self, repository: TicketRepository, classifier: Callable[[str], TicketClassification] | None = None):
         self.repository = repository
+        self.classifier = classifier
 
-    def create_ticket(self, ticket: TicketCreate, ) -> TicketResponse:
+    def create_ticket(self, ticket: TicketCreate) -> TicketResponse:
+        classification = None
+        if self.classifier is not None:
+            try:
+                classification = self.classifier(ticket.description)
+            except (OpenAIError, ValueError):
+                classification = None
+
         response_data = TicketData(
             customer_id=ticket.customer_id,
             description=ticket.description,
-            status="OPEN"
+            status="OPEN",
+            category=classification.category if classification is not None else None,
+            priority=classification.priority if classification is not None else None,
+            summary=classification.summary if classification is not None else None,
+            requires_human_review=classification.requires_human_review if classification is not None else True,
         )
         return self.repository.create(response_data)
 
