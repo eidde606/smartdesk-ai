@@ -1,4 +1,14 @@
-import type {Ticket, TicketStatus} from '../../../types/ticket';
+import type {
+    Ticket,
+    TicketStatus,
+    TicketPriority
+} from '../../../types/ticket';
+
+import {
+    Sparkles,
+    AlertTriangle,
+    CheckCircle2
+} from 'lucide-react';
 
 interface TicketTableProps {
     tickets: Ticket[];
@@ -12,12 +22,60 @@ const statusStyles: Record<TicketStatus, string> = {
     CLOSED: 'bg-slate-200 text-slate-700',
 };
 
+const priorityStyles: Record<TicketPriority, string> = {
+    LOW: 'bg-green-100 text-green-700',
+    MEDIUM: 'bg-blue-100 text-blue-700',
+    HIGH: 'bg-orange-100 text-orange-700',
+    CRITICAL: 'bg-red-100 text-red-700',
+};
+
 const allowedTransitions: Record<TicketStatus, TicketStatus[]> = {
     OPEN: ['IN_PROGRESS'],
     IN_PROGRESS: ['RESOLVED'],
     RESOLVED: ['CLOSED'],
     CLOSED: [],
 };
+
+function TicketAIInfo({ticket}: { ticket: Ticket }) {
+    return (
+        <div className="mt-3 space-y-3 rounded-lg border border-indigo-100 bg-indigo-50/50 p-3">
+            <div className="flex items-center gap-2 text-xs font-semibold text-indigo-700">
+                <Sparkles size={15}/>
+                AI Classification
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+                <span className="rounded-full bg-slate-200 px-3 py-1 text-xs font-medium text-slate-700">
+                    {ticket.category?.replaceAll('_', ' ') ?? 'Unclassified'}
+                </span>
+
+                {ticket.priority && (
+                    <span
+                        className={`rounded-full px-3 py-1 text-xs font-semibold ${priorityStyles[ticket.priority]}`}
+                    >
+                        {ticket.priority}
+                    </span>
+                )}
+            </div>
+
+            <p className="wrap-anywhere text-sm leading-relaxed text-slate-700">
+                {ticket.summary ?? 'AI summary unavailable.'}
+            </p>
+
+            {ticket.requires_human_review ? (
+                <div className="flex items-center gap-2 text-xs font-medium text-amber-700">
+                    <AlertTriangle size={15}/>
+                    Human review required
+                </div>
+            ) : (
+                <div className="flex items-center gap-2 text-xs font-medium text-green-700">
+                    <CheckCircle2 size={15}/>
+                    No review required
+                </div>
+            )}
+        </div>
+    );
+}
 
 function StatusDropdown({
                             ticket,
@@ -93,6 +151,7 @@ export default function TicketTable({tickets, onStatusChange}: TicketTableProps)
                             <p className="whitespace-pre-wrap text-sm leading-relaxed wrap-anywhere text-slate-700">
                                 {ticket.description}
                             </p>
+                            <TicketAIInfo ticket={ticket}/>
                         </div>
                     </article>
                 ))}
@@ -135,8 +194,12 @@ export default function TicketTable({tickets, onStatusChange}: TicketTableProps)
                                 {ticket.customer_id}
                             </td>
 
-                            <td className="whitespace-pre-wrap p-4 wrap-anywhere text-slate-700">
-                                {ticket.description}
+                            <td className="p-4 align-top text-slate-700">
+                                <p className="whitespace-pre-wrap wrap-anywhere">
+                                    {ticket.description}
+                                </p>
+
+                                <TicketAIInfo ticket={ticket}/>
                             </td>
 
                             <td className="p-4">

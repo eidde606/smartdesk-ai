@@ -4,11 +4,29 @@ export type TicketStatus =
     | 'RESOLVED'
     | 'CLOSED'
 
+
+export type TicketCategory =
+    | 'TECHNICAL_SUPPORT'
+    | 'BILLING'
+    | 'ACCOUNT'
+    | 'GENERAL_INQUIRY'
+    | 'OTHER';
+
+export type TicketPriority =
+    | 'LOW'
+    | 'MEDIUM'
+    | 'HIGH'
+    | 'CRITICAL';
+
 export interface Ticket {
     id: number
     customer_id: number
     description: string
     status: TicketStatus
+    category: TicketCategory | null;
+    priority: TicketPriority | null;
+    summary: string | null;
+    requires_human_review: boolean;
 }
 
 
@@ -19,7 +37,8 @@ export interface TicketFilters {
     offset?: number
 }
 
-export interface TicketCreate{
+export interface TicketCreate {
     customer_id: number
     description: string
 }
+
