@@ -1,6 +1,5 @@
-from sqlalchemy import Integer, String, func
+from sqlalchemy import Integer, String, Boolean, Text, true
 from sqlalchemy.orm import Mapped, mapped_column
-from datetime import datetime
 
 from ..db.database import Base
 
@@ -26,4 +25,26 @@ class Ticket(Base):
         String(20),
         nullable=False,
         default="open"
+    )
+
+    category: Mapped[str | None] = mapped_column(
+        String(50),
+        nullable=True
+    )
+
+    priority: Mapped[str | None] = mapped_column(
+        String(20),
+        nullable=True
+    )
+
+    summary: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True
+    )
+
+    requires_human_review: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=True,
+        server_default=true()
     )

@@ -2,6 +2,7 @@ from backend.app.schemas.ticket_schema import TicketData, TicketResponse, Ticket
 from sqlalchemy.orm import Session
 from backend.app.models.ticket import Ticket
 from sqlalchemy.exc import SQLAlchemyError
+from backend.app.schemas.ai_schema import TicketCategory, TicketPriority
 
 from sqlalchemy import select
 
@@ -11,11 +12,28 @@ class TicketRepository:
     def __init__(self, db: Session):
         self.db = db
 
+    @staticmethod
+    def _to_response(ticket: Ticket) -> TicketResponse:
+        return TicketResponse(
+            id=ticket.ticket_id,
+            customer_id=ticket.customer_id,
+            description=ticket.description,
+            status=ticket.status,
+            category=TicketCategory(ticket.category) if ticket.category is not None else None,
+            priority=TicketPriority(ticket.priority) if ticket.priority is not None else None,
+            summary=ticket.summary,
+            requires_human_review=ticket.requires_human_review
+        )
+
     def create(self, ticket: TicketData) -> TicketResponse:
         new_ticket = Ticket(
             customer_id=ticket.customer_id,
             description=ticket.description,
-            status=ticket.status
+            status=ticket.status,
+            category=ticket.category.value if ticket.category is not None else None,
+            priority=ticket.priority.value if ticket.priority is not None else None,
+            summary=ticket.summary,
+            requires_human_review=ticket.requires_human_review
         )
 
         try:
@@ -26,12 +44,7 @@ class TicketRepository:
             raise
         self.db.refresh(new_ticket)
 
-        return TicketResponse(
-            id=new_ticket.ticket_id,
-            customer_id=new_ticket.customer_id,
-            description=new_ticket.description,
-            status=new_ticket.status
-        )
+        return self._to_response(new_ticket)
 
     def get_all_tickets(
             self,
@@ -55,18 +68,7 @@ class TicketRepository:
 
         tickets = self.db.scalars(statement).all()
 
-        responses = []
-        for ticket in tickets:
-            response = TicketResponse(
-                id=ticket.ticket_id,
-                customer_id=ticket.customer_id,
-                description=ticket.description,
-                status=ticket.status
-            )
-
-            responses.append(response)
-
-        return responses
+        return [self._to_response(ticket) for ticket in tickets]
 
     def get_ticket(self, ticket_id: int) -> TicketResponse | None:
         ticket = self.db.get(Ticket, ticket_id)
@@ -74,12 +76,7 @@ class TicketRepository:
         if ticket is None:
             return None
 
-        return TicketResponse(
-            id=ticket.ticket_id,
-            customer_id=ticket.customer_id,
-            description=ticket.description,
-            status=ticket.status
-        )
+        return self._to_response(ticket)
 
     def update_ticket_status(self, ticket_id: int, status: TicketStatus) -> TicketResponse | None:
         ticket = self.db.get(Ticket, ticket_id)
@@ -95,11 +92,5 @@ class TicketRepository:
             raise
 
         self.db.refresh(ticket)
-        print(type(ticket.status))
 
-        return TicketResponse(
-            id=ticket.ticket_id,
-            customer_id=ticket.customer_id,
-            description=ticket.description,
-            status=(ticket.status)
-        )
+        return self._to_response(ticket)

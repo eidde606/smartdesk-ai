@@ -5,6 +5,15 @@ import pytest
 
 from backend.app.schemas.ticket_schema import TicketStatus
 from backend.app.exceptions.ticket_exceptions import InvalidStatusTransitionError
+from unittest.mock import MagicMock
+
+from backend.app.schemas.ai_schema import (
+    TicketClassification,
+    TicketCategory,
+    TicketPriority,
+)
+from backend.app.schemas.ticket_schema import TicketCreate
+from backend.app.services.ticket_service import TicketService
 
 
 def test_create_ticket_assigns_open_status():
@@ -292,3 +301,69 @@ def test_get_all_tickets_with_filters():
     assert result[0].description == "Third"
     assert result[0].customer_id == 1
     assert result[0].status == "OPEN"
+
+
+def test_create_ticket_with_successful_classification():
+    # Arrange
+    repository = MagicMock()
+    classifier = MagicMock()
+
+    classifier.return_value = TicketClassification(
+        category=TicketCategory.TECHNICAL_SUPPORT,
+        priority=TicketPriority.CRITICAL,
+        summary="Company-wide network outage.",
+        requires_human_review=True
+    )
+
+    service = TicketService(repository, classifier)
+
+    ticket = TicketCreate(
+        customer_id=10,
+        description="Our entire company network is down."
+    )
+
+    # Act
+    service.create_ticket(ticket)
+
+    # Assert
+    classifier.assert_called_once_with(ticket.description)
+    repository.create.assert_called_once()
+
+    saved_ticket = repository.create.call_args.args[0]
+
+    assert saved_ticket.customer_id == 10
+    assert saved_ticket.status == "OPEN"
+    assert saved_ticket.category == TicketCategory.TECHNICAL_SUPPORT
+    assert saved_ticket.priority == TicketPriority.CRITICAL
+    assert saved_ticket.summary == "Company-wide network outage."
+    assert saved_ticket.requires_human_review is True
+
+
+def test_create_ticket_when_classification_fails():
+    # Arrange
+    repository = MagicMock()
+    classifier = MagicMock()
+    classifier.side_effect = ValueError("Unable to classify ticket")
+
+    service = TicketService(repository, classifier)
+
+    ticket = TicketCreate(
+        customer_id=10,
+        description="My printer is broken."
+    )
+
+    # Act
+    service.create_ticket(ticket)
+
+    # Assert
+    classifier.assert_called_once_with(ticket.description)
+    repository.create.assert_called_once()
+
+    saved_ticket = repository.create.call_args.args[0]
+
+    assert saved_ticket.customer_id == 10
+    assert saved_ticket.status == "OPEN"
+    assert saved_ticket.category is None
+    assert saved_ticket.priority is None
+    assert saved_ticket.summary is None
+    assert saved_ticket.requires_human_review is True
